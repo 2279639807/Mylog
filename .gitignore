@@ -1,0 +1,25 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+
+# local data
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# env
+.env
+.env.local
+
+# editor / os
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+
+# 本地截图（体积大，且包含个人账号信息，不随仓库发布）
+docs/preview/

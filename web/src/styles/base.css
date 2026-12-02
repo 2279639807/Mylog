@@ -1,0 +1,796 @@
+/* ==========================================================
+   welog · 基础样式（玻璃拟态 + 浅蓝渐变桌面）
+   ========================================================== */
+:root {
+  --ink: #24384b;
+  --ink-2: #395064;
+  --muted: #6d8398;
+  --faint: #95a9ba;
+  --line: rgba(255, 255, 255, 0.72);
+
+  --accent: #4fc3e3;
+  --accent-d: #35a8cc;
+  --blue: #4e9be6;
+  --mint: #6fd6c1;
+
+  --glass: rgba(255, 255, 255, 0.64);
+  --glass-2: rgba(255, 255, 255, 0.78);
+  --glass-3: rgba(255, 255, 255, 0.92);
+
+  --sh: 0 22px 55px rgba(80, 116, 152, 0.14), 0 2px 8px rgba(80, 116, 152, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --sh-s: 0 10px 26px rgba(80, 116, 152, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+  --r: 28px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', 'Hiragino Sans GB', 'Segoe UI',
+    system-ui, sans-serif;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  background:
+    radial-gradient(760px 560px at 4% 0%, rgba(255, 255, 255, 0.4), transparent 62%),
+    radial-gradient(820px 640px at 96% 4%, rgba(150, 203, 242, 0.55), transparent 60%),
+    radial-gradient(900px 720px at 86% 100%, rgba(158, 228, 212, 0.55), transparent 62%),
+    linear-gradient(150deg, #aed0ec 0%, #c4def3 32%, #d5e7f5 62%, #cce8e3 100%);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+p,
+h1,
+h2,
+h3,
+h4,
+ul {
+  margin: 0;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* ---------- 卡片 ---------- */
+.card {
+  position: relative;
+  border-radius: var(--r);
+  background: var(--glass);
+  border: 1px solid var(--line);
+  box-shadow: var(--sh);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  backdrop-filter: blur(26px) saturate(150%);
+}
+
+.card.pad {
+  padding: 20px 22px;
+}
+
+/* ---------- 按钮 ---------- */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.pill.primary {
+  color: #fff;
+  background: linear-gradient(135deg, #5acbe9, #4c9fe4);
+  box-shadow: 0 10px 22px rgba(76, 168, 214, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.pill.primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 26px rgba(76, 168, 214, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.pill.ghost {
+  background: rgba(255, 255, 255, 0.78);
+  color: #42607a;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: 0 6px 16px rgba(80, 116, 152, 0.1);
+}
+
+.pill.ghost:hover {
+  background: #fff;
+}
+
+.pill.mini {
+  height: 30px;
+  padding: 0 12px;
+  font-size: 11px;
+}
+
+.pill:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* ---------- 头像 ---------- */
+.av {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 700;
+  line-height: 1;
+  background: linear-gradient(135deg, #5bc6e8, #8be0f6);
+  user-select: none;
+}
+
+.av.g0 { background: linear-gradient(135deg, #5bc6e8, #8be0f6); }
+.av.g1 { background: linear-gradient(135deg, #8e9bf5, #b79bf3); }
+.av.g2 { background: linear-gradient(135deg, #f2b45c, #f8ce85); }
+.av.g3 { background: linear-gradient(135deg, #57cbb0, #8ee6cf); }
+
+/* 积分商店的「头像光环」 */
+.av.ring {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.95), 0 0 14px 3px rgba(111, 214, 193, 0.7);
+}
+.av.g4 { background: linear-gradient(135deg, #f2869b, #f8b79e); }
+.av.g5 { background: linear-gradient(135deg, #4e9be6, #7fd4f0); }
+.av.g6 { background: linear-gradient(135deg, #7e8cf0, #e3a0e8); }
+.av.g7 { background: linear-gradient(135deg, #4fb6d8, #9adbd6); }
+
+.av .dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #4cd08f;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.av .dot.off {
+  background: #c7d3de;
+}
+
+.stack {
+  display: flex;
+}
+
+.stack .av {
+  margin-left: -8px;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.95);
+}
+
+.stack .av:first-child {
+  margin-left: 0;
+}
+
+/* ---------- 小标签 / 标题 ---------- */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-size: 10px;
+  font-weight: 600;
+  color: #4b93b0;
+  background: rgba(94, 196, 226, 0.16);
+}
+
+.chip.mint {
+  color: #3e9c87;
+  background: rgba(111, 214, 193, 0.2);
+}
+
+.chip.warm {
+  color: #b98a3e;
+  background: rgba(242, 180, 92, 0.18);
+}
+
+.eyebrow {
+  font-size: 10px;
+  letter-spacing: 1.6px;
+  color: #93a7b9;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.muted { color: var(--muted); }
+.tiny { font-size: 10.5px; color: var(--faint); }
+
+/* ---------- 左侧导航项 ---------- */
+.navi {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  height: 40px;
+  padding: 0 12px;
+  margin-bottom: 2px;
+  border-radius: 14px;
+  color: #64798d;
+  font-size: 13px;
+}
+
+.navi:hover {
+  background: rgba(255, 255, 255, 0.5);
+}
+
+.navi.on {
+  background: rgba(255, 255, 255, 0.92);
+  color: #2a4157;
+  font-weight: 600;
+  box-shadow: 0 8px 20px rgba(90, 130, 170, 0.1);
+}
+
+.navi svg {
+  flex: none;
+  color: #8398ab;
+}
+
+.navi.on svg {
+  color: #45afd0;
+}
+
+.navi .n {
+  margin-left: auto;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #5acbe9, #4c9fe4);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- 桌面栅格 ---------- */
+.stage {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 88px 24px 96px;
+  display: grid;
+  grid-template-columns: 292px 396px 340px;
+  gap: 44px;
+  justify-content: center;
+  align-items: start;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+@media (max-width: 1180px) {
+  .stage {
+    grid-template-columns: minmax(0, 460px);
+    padding: 40px 18px 64px;
+    gap: 20px;
+  }
+}
+
+/* ---------- 通用表单 ---------- */
+.field {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.72);
+  font-size: 13px;
+  color: var(--ink);
+  outline: none;
+}
+
+.field:focus {
+  border-color: #9ed8ee;
+  box-shadow: 0 0 0 3px rgba(94, 196, 226, 0.18);
+}
+
+.field::placeholder {
+  color: #a8b9c9;
+}
+
+/* ---------- markdown 正文 ---------- */
+.md {
+  font-size: 14.5px;
+  line-height: 1.95;
+  color: #3d5165;
+  word-break: break-word;
+}
+
+.md h1,
+.md h2,
+.md h3 {
+  margin: 1.4em 0 0.6em;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.md h1 { font-size: 22px; }
+.md h2 { font-size: 18px; }
+.md h3 { font-size: 16px; }
+
+.md p { margin: 0.85em 0; }
+
+.md a {
+  color: var(--accent-d);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.md blockquote {
+  margin: 1em 0;
+  padding: 10px 16px;
+  border-left: 3px solid #8fd3ea;
+  border-radius: 0 12px 12px 0;
+  background: rgba(255, 255, 255, 0.6);
+  color: #4d6478;
+}
+
+.md code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.75);
+  font-family: 'JetBrains Mono', Consolas, monospace;
+  font-size: 0.9em;
+}
+
+.md pre {
+  margin: 1em 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(35, 55, 75, 0.06);
+  overflow: auto;
+}
+
+.md pre code {
+  padding: 0;
+  background: none;
+}
+
+.md img {
+  max-width: 100%;
+  border-radius: 14px;
+}
+
+.md ul,
+.md ol {
+  padding-left: 1.4em;
+  list-style: disc;
+}
+
+.md li {
+  margin: 0.3em 0;
+}
+
+/* ---------- 滚动条 ---------- */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 160, 190, 0.35) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+*::-webkit-scrollbar-thumb {
+  border-radius: 99px;
+  background: rgba(120, 160, 190, 0.35);
+}
+
+/* ==========================================================
+   暗色主题
+   ========================================================== */
+:root {
+  --home-veil: rgba(240, 248, 255, 0.5);
+  --home-veil-2: rgba(240, 248, 255, 0.28);
+}
+
+[data-theme='dark'] {
+  --ink: #e9f1f8;
+  --ink-2: #d3e0ec;
+  --muted: #a3b6c8;
+  --faint: #7f93a6;
+  --line: rgba(255, 255, 255, 0.12);
+  --glass: rgba(19, 32, 46, 0.66);
+  --glass-2: rgba(23, 38, 54, 0.78);
+  --glass-3: rgba(27, 44, 62, 0.9);
+  --sh: 0 22px 55px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --sh-s: 0 10px 26px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --home-veil: rgba(9, 17, 26, 0.62);
+  --home-veil-2: rgba(9, 17, 26, 0.42);
+  color-scheme: dark;
+}
+
+[data-theme='dark'] body {
+  background:
+    radial-gradient(760px 560px at 6% 0%, rgba(84, 140, 190, 0.2), transparent 62%),
+    radial-gradient(820px 640px at 94% 6%, rgba(54, 110, 160, 0.22), transparent 60%),
+    radial-gradient(900px 720px at 86% 100%, rgba(40, 110, 120, 0.18), transparent 62%),
+    linear-gradient(150deg, #0a141d 0%, #0f1c28 38%, #12212e 68%, #0b1a20 100%);
+  background-attachment: fixed;
+}
+
+/* 输入类 */
+[data-theme='dark'] input,
+[data-theme='dark'] textarea,
+[data-theme='dark'] select {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  color: var(--ink) !important;
+}
+
+[data-theme='dark'] input::placeholder,
+[data-theme='dark'] textarea::placeholder {
+  color: #6f8497 !important;
+}
+
+/* 浅色块统一压暗 */
+[data-theme='dark'] .pcard,
+[data-theme='dark'] .tabs,
+[data-theme='dark'] .tags,
+[data-theme='dark'] .tag-input,
+[data-theme='dark'] .drop,
+[data-theme='dark'] .cap-img,
+[data-theme='dark'] .msgbar,
+[data-theme='dark'] .bar,
+[data-theme='dark'] .stats .pill,
+[data-theme='dark'] .quick .pill,
+[data-theme='dark'] .socials .pill,
+[data-theme='dark'] .like,
+[data-theme='dark'] .attachments,
+[data-theme='dark'] .bubble.in,
+[data-theme='dark'] .danger-zone,
+[data-theme='dark'] .empty,
+[data-theme='dark'] .bg.empty,
+[data-theme='dark'] .me-link:hover,
+[data-theme='dark'] .theme-btn:hover,
+[data-theme='dark'] .row:hover,
+[data-theme='dark'] .convo:hover,
+[data-theme='dark'] .convo.on {
+  background: rgba(255, 255, 255, 0.07) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+[data-theme='dark'] .pill.ghost {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #d3e2ee !important;
+}
+
+[data-theme='dark'] .navi {
+  color: #a3b6c8;
+}
+
+[data-theme='dark'] .navi.on {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #eef6fd !important;
+}
+
+[data-theme='dark'] .navi:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+[data-theme='dark'] .navi.on svg {
+  color: #6fd0ea;
+}
+
+/* 正文文字 */
+[data-theme='dark'] .md,
+[data-theme='dark'] .md p,
+[data-theme='dark'] .md li,
+[data-theme='dark'] .content,
+[data-theme='dark'] .txt,
+[data-theme='dark'] .title,
+[data-theme='dark'] .row > span {
+  color: #cbdaea !important;
+}
+
+[data-theme='dark'] .md h1,
+[data-theme='dark'] .md h2,
+[data-theme='dark'] .md h3,
+[data-theme='dark'] .md strong {
+  color: #eef6fd !important;
+}
+
+[data-theme='dark'] .md code,
+[data-theme='dark'] .md pre {
+  background: rgba(255, 255, 255, 0.09) !important;
+}
+
+[data-theme='dark'] .md blockquote {
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: #b6c7d8 !important;
+}
+
+[data-theme='dark'] .eyebrow {
+  color: #7f93a6;
+}
+
+[data-theme='dark'] .chip {
+  color: #8fd3e9;
+  background: rgba(94, 196, 226, 0.16);
+}
+
+[data-theme='dark'] .tag {
+  color: #8fd3e9 !important;
+  background: rgba(94, 196, 226, 0.14) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+[data-theme='dark'] .cover,
+[data-theme='dark'] .thumb {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+[data-theme='dark'] .log-av,
+[data-theme='dark'] .logo-av {
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+[data-theme='dark'] .polaroid {
+  background: #e9eef3;
+}
+
+[data-theme='dark'] .wall .empty {
+  color: #8ba0b3;
+}
+
+[data-theme='dark'] *::-webkit-scrollbar-thumb {
+  background: rgba(150, 190, 220, 0.28);
+}
+
+/* ==========================================================
+   深色主题：照片墙 / 写作 BGM / 页脚 / 设置页的补丁
+   ========================================================== */
+[data-theme='dark'] .wall-preview .hollow {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #8199ab;
+}
+
+[data-theme='dark'] .wall-preview .hollow b {
+  color: #c6d8e5;
+}
+
+[data-theme='dark'] .wall-preview .hollow em {
+  background: rgba(255, 255, 255, 0.1);
+  color: #b9ccda;
+  box-shadow: none;
+}
+
+[data-theme='dark'] .wall-preview:hover .hollow {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+[data-theme='dark'] .wall-preview .more {
+  background: rgba(30, 45, 60, 0.85);
+  color: #b7c9d6;
+}
+
+[data-theme='dark'] .wall-preview .foot {
+  color: #6f8598;
+}
+
+/* 完整照片墙 */
+[data-theme='dark'] .wallpage .board.editing {
+  background: rgba(255, 255, 255, 0.03);
+  outline-color: rgba(255, 255, 255, 0.12);
+}
+
+[data-theme='dark'] .wallpage .hollow-card {
+  background: rgba(24, 38, 54, 0.72);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.28);
+}
+
+[data-theme='dark'] .wallpage .hollow-card b {
+  color: #cfdee9;
+}
+
+[data-theme='dark'] .wallpage .hollow-card span:last-child {
+  color: #8ea4b6;
+}
+
+[data-theme='dark'] .wallpage .hint {
+  color: #71889b;
+}
+
+[data-theme='dark'] .wallpage .hint .to-dash {
+  color: #8fb0c6;
+}
+
+[data-theme='dark'] .wallpage .err {
+  background: rgba(30, 45, 60, 0.92);
+}
+
+/* 写作 BGM */
+[data-theme='dark'] .music .head .up {
+  background: rgba(255, 255, 255, 0.07);
+  color: #93a9ba;
+}
+
+[data-theme='dark'] .music .head .up:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #7fd8ee;
+}
+
+[data-theme='dark'] .music .meta b {
+  color: #dbe7f0;
+}
+
+[data-theme='dark'] .music .meta span,
+[data-theme='dark'] .music .times {
+  color: #7b90a2;
+}
+
+[data-theme='dark'] .music .track::before {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+[data-theme='dark'] .music .ctrl .side {
+  background: rgba(255, 255, 255, 0.07);
+  color: #a3b8c8;
+}
+
+[data-theme='dark'] .music .ctrl .side:hover,
+[data-theme='dark'] .music .ctrl .side.on {
+  background: rgba(255, 255, 255, 0.14);
+  color: #7fd8ee;
+}
+
+[data-theme='dark'] .music .list {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+[data-theme='dark'] .music .item {
+  color: #a9bccb;
+}
+
+[data-theme='dark'] .music .item:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+[data-theme='dark'] .music .item.on {
+  background: rgba(255, 255, 255, 0.12);
+  color: #e6eef5;
+}
+
+[data-theme='dark'] .music .hint {
+  color: #6f8598;
+}
+
+/* 页脚 */
+[data-theme='dark'] .site-foot .inner {
+  background: rgba(22, 35, 50, 0.72);
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #8ba2b4;
+}
+
+[data-theme='dark'] .site-foot .inner i {
+  color: #516676;
+}
+
+[data-theme='dark'] .site-foot .slogan,
+[data-theme='dark'] .site-foot .lk {
+  color: #8ba2b4;
+}
+
+[data-theme='dark'] .site-foot .icp {
+  color: #93aabb;
+}
+
+/* 设置页 */
+[data-theme='dark'] .settings-page .favicon-preview {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+[data-theme='dark'] .settings-page .favicon-preview.empty {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #7d93a6;
+}
+
+[data-theme='dark'] .settings-page .row .tiny {
+  color: #7d93a6;
+}
+
+/* 在线头像球 */
+html[data-theme='dark'] .orb-field {
+  background: radial-gradient(
+    120% 120% at 20% 10%,
+    rgba(255, 255, 255, 0.09),
+    rgba(255, 255, 255, 0.02)
+  );
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme='dark'] .orb-field .none {
+  color: #7d93a6;
+}
+
+/* 好友名片 */
+html[data-theme='dark'] .card-mask {
+  background: rgba(8, 15, 22, 0.6);
+}
+
+html[data-theme='dark'] .profile-card {
+  background: rgba(20, 33, 46, 0.94);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 34px 80px rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme='dark'] .p-close {
+  background: rgba(255, 255, 255, 0.08);
+  color: #8fa3b4;
+}
+
+html[data-theme='dark'] .p-id b {
+  color: #eef6fd;
+}
+
+html[data-theme='dark'] .p-bio,
+html[data-theme='dark'] .p-stats div {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+html[data-theme='dark'] .p-stats b {
+  color: #dbe7f0;
+}
+
+html[data-theme='dark'] .p-stats span,
+html[data-theme='dark'] .p-since {
+  color: #7f95a7;
+}
+
+html[data-theme='dark'] .p-soc {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #b6c9d8;
+}

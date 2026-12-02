@@ -1,0 +1,55 @@
+{
+	email {$ACME_EMAIL}
+
+	# 证书和私钥存在 named volume 里，重启不会重新申请
+	storage file_system /data/caddy
+}
+
+# 主域：静态文件 + API + WebSocket，HTTPS 自动签发 / 续期
+{$DOMAIN:swanbylei.online} {
+	encode zstd gzip
+
+	# 安全响应头
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "SAMEORIGIN"
+		-Server
+	}
+
+	# 带 hash 的静态资源长缓存
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+
+	# 接口与实时通道
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	handle /ws* {
+		reverse_proxy api:8080
+	}
+
+	# 用户上传的图片 / 音频 / 附件
+	handle /uploads/* {
+		reverse_proxy api:8080
+	}
+
+	# 站点图标（站长上传后由 api 跳转）
+	handle /favicon.ico {
+		reverse_proxy api:8080
+	}
+
+	# SPA 路由：找不到文件就回 index.html
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
+
+# www 跳到主域
+www.{$DOMAIN:swanbylei.online} {
+	redir https://{$DOMAIN:swanbylei.online}{uri} permanent
+}

@@ -1,0 +1,68 @@
+name: welog
+
+services:
+  api:
+    build:
+      context: ./api
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: production
+      PORT: "8080"
+      DB_PATH: /data/welog.db
+      UPLOAD_DIR: /data/uploads
+      TZ: Asia/Shanghai
+      JWT_SECRET: "${JWT_SECRET:?请在 .env 里设置 JWT_SECRET}"
+      LOG_LEVEL: info
+      # 天气默认坐标（厦门），可以在 .env 里覆盖
+      WEATHER_LAT: ${WEATHER_LAT:-24.4798}
+      WEATHER_LON: ${WEATHER_LON:-118.0894}
+    volumes:
+      - welog-data:/data
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8080/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  web:
+    build:
+      context: ./web
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN:-swanbylei.online}
+      ACME_EMAIL: "${ACME_EMAIL:?请在 .env 里设置 ACME_EMAIL}"
+      TZ: Asia/Shanghai
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  welog-data:
+  caddy-data:
+  caddy-config:
