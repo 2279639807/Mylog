@@ -11,6 +11,8 @@ export interface User {
   bio?: string;
   avatar?: string | null;
   socials?: SocialLink[];
+  email?: string | null;
+  emailVerified?: boolean;
 }
 
 export interface Attachment {

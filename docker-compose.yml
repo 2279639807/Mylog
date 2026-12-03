@@ -16,6 +16,14 @@ services:
       TZ: Asia/Shanghai
       JWT_SECRET: "${JWT_SECRET:?请在 .env 里设置 JWT_SECRET}"
       LOG_LEVEL: info
+      # 邮件：找回密码 / 绑定邮箱（阿里云邮件推送 smtpdm.aliyun.com:465）
+      SITE_URL: ${SITE_URL:-https://swanbylei.online}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_SECURE: ${SMTP_SECURE:-true}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
       # 天气默认坐标（厦门），可以在 .env 里覆盖
       WEATHER_LAT: ${WEATHER_LAT:-24.4798}
       WEATHER_LON: ${WEATHER_LON:-118.0894}

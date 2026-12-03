@@ -1,3 +1,4 @@
+import './env.js';
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
 import multipart from '@fastify/multipart';
@@ -15,6 +16,7 @@ import { profileRoutes } from './routes/profile.js';
 import { pointsRoutes } from './routes/points.js';
 import { weatherRoutes } from './routes/weather.js';
 import { attachWebSocket } from './ws.js';
+import { mailReady } from './mail.js';
 
 const PORT = Number(process.env.PORT || 8080);
 
@@ -54,3 +56,4 @@ attachWebSocket(app.server);
 
 await app.listen({ port: PORT, host: '0.0.0.0' });
 app.log.info(`welog api listening on :${PORT}`);
+if (!mailReady) app.log.warn('未配置 SMTP：绑定邮箱 / 找回密码不可用（本地开发会把邮件打到控制台）');

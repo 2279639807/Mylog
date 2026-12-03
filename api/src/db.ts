@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS users (
   display_name  TEXT,
   bio           TEXT,
   avatar        TEXT,
+  email         TEXT,
+  email_verified_at TEXT,
   created_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -116,6 +118,20 @@ CREATE TABLE IF NOT EXISTS redemptions (
   cost       INTEGER NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+/* 邮箱验证 / 重置密码的一次性令牌：只存 sha256，原文只出现在邮件链接里 */
+CREATE TABLE IF NOT EXISTS auth_tokens (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind       TEXT NOT NULL,
+  token_hash TEXT NOT NULL UNIQUE,
+  email      TEXT,
+  expires_at TEXT NOT NULL,
+  used_at    TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_auth_tokens_user ON auth_tokens (user_id, kind);
 `);
 
 /* ---------------- 轻量迁移：给老库补字段 ---------------- */
@@ -192,6 +208,14 @@ INSERT OR IGNORE INTO site (id) VALUES (1);
   if (!userCols.has('avatar_ring'))
     db.exec('ALTER TABLE users ADD COLUMN avatar_ring INTEGER NOT NULL DEFAULT 0');
   if (!userCols.has('title')) db.exec('ALTER TABLE users ADD COLUMN title TEXT');
+  if (!userCols.has('email')) db.exec('ALTER TABLE users ADD COLUMN email TEXT');
+  if (!userCols.has('email_verified_at'))
+    db.exec('ALTER TABLE users ADD COLUMN email_verified_at TEXT');
+
+  // 一个邮箱只能绑一个账号（NULL 不参与唯一约束）
+  db.exec(
+    'CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email ON users (email) WHERE email IS NOT NULL'
+  );
 
   const postCols = new Set(
     (db.prepare('PRAGMA table_info(posts)').all() as { name: string }[]).map((c) => c.name)

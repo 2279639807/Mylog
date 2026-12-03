@@ -165,6 +165,9 @@ onMounted(() => {
           :placeholder="tab === 'register' ? '密码（至少 8 位，含字母和数字）' : '密码'"
           :autocomplete="tab === 'login' ? 'current-password' : 'new-password'"
         />
+        <p v-if="tab === 'login'" class="forgot">
+          <router-link to="/forgot">忘记密码？</router-link>
+        </p>
         <input
           v-if="tab === 'register'"
           v-model="confirm"
@@ -311,6 +314,16 @@ form {
   font-size: 10px;
   color: var(--faint);
   text-align: left;
+}
+
+.forgot {
+  margin: -2px 2px 0;
+  text-align: right;
+  font-size: 11px;
+}
+
+.forgot a {
+  color: var(--accent-d);
 }
 
 .cap-row {

@@ -87,10 +87,17 @@ export function me(req: FastifyRequest) {
   const row = db
     .prepare(
       `SELECT id, username, display_name AS displayName, bio, avatar, socials,
-              avatar_ring AS avatarRing, title, created_at AS createdAt
+              avatar_ring AS avatarRing, title, created_at AS createdAt,
+              email, email_verified_at AS emailVerifiedAt
        FROM users WHERE id = ?`
     )
     .get(uid) as any;
   if (!row) return null;
-  return { ...row, socials: parseSocials(row.socials), avatarRing: !!row.avatarRing };
+  return {
+    ...row,
+    email: row.email ?? null,
+    emailVerified: !!row.emailVerifiedAt,
+    socials: parseSocials(row.socials),
+    avatarRing: !!row.avatarRing,
+  };
 }

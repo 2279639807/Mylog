@@ -6,6 +6,13 @@ const router = createRouter({
   routes: [
     { path: '/', name: 'home', component: () => import('./views/Home.vue') },
     { path: '/login', name: 'login', component: () => import('./views/Login.vue') },
+    { path: '/forgot', name: 'forgot', component: () => import('./views/Forgot.vue') },
+    { path: '/reset', name: 'reset', component: () => import('./views/Reset.vue') },
+    {
+      path: '/verify-email',
+      name: 'verify-email',
+      component: () => import('./views/VerifyEmail.vue'),
+    },
     { path: '/posts', name: 'posts', component: () => import('./views/Posts.vue') },
     { path: '/about', name: 'about', component: () => import('./views/About.vue') },
     {

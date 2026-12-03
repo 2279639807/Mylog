@@ -302,6 +302,10 @@ docker compose cp ./welog.db api:/data/welog.db && docker compose restart api
 | GET | `/api/auth/me` | 当前用户 |
 | PATCH | `/api/auth/me` | 改昵称 / 用户名 / 简介 / 头像 / 社交按钮 |
 | POST | `/api/auth/password` | 修改密码 |
+| POST | `/api/auth/forgot` | 忘记密码：发重置邮件（需验证码，不暴露邮箱是否存在） |
+| POST | `/api/auth/reset` | 用邮件里的一次性 token 重置密码（30 分钟有效） |
+| POST | `/api/me/email` | 绑定 / 更换邮箱：发验证邮件 |
+| GET | `/api/auth/verify-email?token=` | 点邮件里的链接完成邮箱绑定 |
 | POST | `/api/auth/delete-account` | 注销账号（连带删文章/好友/聊天） |
 | POST | `/api/maintenance/cleanup` | 清理无引用的上传文件（仅所有者） |
 | GET | `/api/site` | 站点信息（名称/描述/备案号/页脚/图标/站长社交按钮） |
@@ -365,6 +369,16 @@ docker compose cp ./welog.db api:/data/welog.db && docker compose restart api
 - 密码只存 bcrypt 哈希，登录状态是 HttpOnly Cookie
 - **单会话**：token 里带 session id，同一账号在新设备登录会覆盖 session id，旧设备的请求立刻 401、WebSocket 被 4001 关闭，页面提示「你的账号已在其他设备登录，已被挤下线」；退出登录会把 session 清空，旧 token 立即失效
 - **公开脱敏**：用户名可能是手机号 / 邮箱，好友列表、名片、文章作者等公开接口返回的是 `189****6174` / `a***@example.com` 这种脱敏形式，只有自己在设置里能看到完整值
+
+## 邮箱验证与找回密码
+
+- 账号在「设置 → 账号安全」里绑定邮箱；**点邮件里的链接才生效**（链接 24 小时有效）。用户名里填的邮箱不算已验证
+- 忘记密码：登录页「忘记密码？」→ 填绑定的邮箱 + 图形验证码 → 收邮件 → **30 分钟内**设置新密码
+- 重置成功后清空该账号的 session，所有设备都要用新密码重新登录；重置链接**一次性**，用过/过期立即失效
+- 忘记密码接口无论邮箱存不存在都返回同样结果（防探测账号），同 IP 每小时 5 次、同一邮箱 1 分钟最多 1 封
+- 发信走阿里云邮件推送（SMTP），配置见 `.env.example` 的 `SMTP_*`；**没配置 SMTP 时本地开发会把邮件内容打印到 api 控制台**，可以直接复制链接调试
+- 服务器出站 25 端口被封，必须用 **465（SSL）**
+- 发信域名需要验证 DKIM / SPF / DMARC 并加 MX 记录，否则容易进垃圾箱（阿里云邮件推送控制台会给出具体记录值）
 
 ## 签到与积分商店
 

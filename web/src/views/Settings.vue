@@ -46,6 +46,28 @@ const faviconInput = ref<HTMLInputElement | null>(null);
 const deletePwd = ref('');
 const deleting = ref(false);
 
+const bindEmail = ref('');
+const binding = ref(false);
+
+/** 发送验证邮件，点邮件里的链接才会真正绑定 */
+async function sendBindMail() {
+  const email = bindEmail.value.trim();
+  if (!email) {
+    notify.err('请输入邮箱');
+    return;
+  }
+  binding.value = true;
+  try {
+    const res = await api.post<{ ok: boolean; email: string }>('/me/email', { email });
+    notify.ok(`验证邮件已发到 ${res.email}，点邮件里的链接完成绑定`);
+    bindEmail.value = '';
+  } catch (e: any) {
+    notify.err(e?.message ?? '发送失败');
+  } finally {
+    binding.value = false;
+  }
+}
+
 /** 把图片画到 canvas 上再导出 WebP */
 async function toWebp(file: File, maxWidth: number, quality = 0.82): Promise<File> {
   try {
@@ -283,7 +305,8 @@ function logout() {
 }
 
 onMounted(async () => {
-  if (!auth.ready) await auth.fetchMe();
+  // 每次进设置都拉一次，保证邮箱验证状态是最新的
+  await auth.fetchMe();
   if (auth.user) {
     profile.value = {
       displayName: auth.user.displayName ?? '',
@@ -383,13 +406,36 @@ onMounted(async () => {
 
       <!-- 账号安全 -->
       <section v-else-if="tab === 'security'" class="body">
+        <div class="mailbox">
+          <div class="mail-head">
+            <span>登录邮箱</span>
+            <b v-if="auth.user?.emailVerified">{{ auth.user?.email }}</b>
+            <span v-else class="mail-muted">未绑定</span>
+          </div>
+          <p class="mail-desc">
+            绑定后可以用邮箱找回密码；没绑定的话，忘记密码就没法自助重置了。
+          </p>
+          <div class="mail-row">
+            <input
+              v-model="bindEmail"
+              type="email"
+              placeholder="you@example.com"
+              autocomplete="email"
+            />
+            <button class="pill ghost mini" :disabled="binding" @click="sendBindMail">
+              {{ binding ? '发送中…' : auth.user?.emailVerified ? '更换邮箱' : '发送验证邮件' }}
+            </button>
+          </div>
+          <p class="mail-tip">点邮件里的链接才会生效，链接 24 小时内有效。</p>
+        </div>
+
         <label class="row">
           <span>当前密码</span>
           <input v-model="pwd.oldPassword" type="password" autocomplete="current-password" />
         </label>
         <label class="row">
           <span>新密码</span>
-          <input v-model="pwd.newPassword" type="password" autocomplete="new-password" placeholder="至少 6 位" />
+          <input v-model="pwd.newPassword" type="password" autocomplete="new-password" placeholder="至少 8 位，含字母和数字" />
         </label>
         <label class="row">
           <span>确认新密码</span>
@@ -870,5 +916,67 @@ onMounted(async () => {
 
 .cleanup .pill {
   flex: none;
+}
+
+/* 登录邮箱 */
+.mailbox {
+  margin-bottom: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+}
+
+.mail-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.mail-head b {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.mail-muted {
+  font-size: 11px;
+  color: #d08a3e;
+}
+
+.mail-desc {
+  margin-top: 6px;
+  font-size: 10.5px;
+  line-height: 1.7;
+  color: var(--faint);
+}
+
+.mail-row {
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+}
+
+.mail-row input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.8);
+  font-size: 12px;
+  outline: none;
+}
+
+.mail-row .pill {
+  flex: none;
+}
+
+.mail-tip {
+  margin-top: 6px;
+  font-size: 10px;
+  color: var(--faint);
 }
 </style>
