@@ -132,6 +132,19 @@ CREATE TABLE IF NOT EXISTS auth_tokens (
 );
 
 CREATE INDEX IF NOT EXISTS idx_auth_tokens_user ON auth_tokens (user_id, kind);
+
+/* 注册邮箱验证码：只存哈希，10 分钟过期，最多试 5 次 */
+CREATE TABLE IF NOT EXISTS email_codes (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  email      TEXT NOT NULL,
+  code_hash  TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  attempts   INTEGER NOT NULL DEFAULT 0,
+  used_at    TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_email_codes_email ON email_codes (email, id);
 `);
 
 /* ---------------- 轻量迁移：给老库补字段 ---------------- */

@@ -41,7 +41,9 @@ export const useAuth = defineStore('auth', {
       username: string,
       password: string,
       displayName: string | undefined,
-      captcha: { id: string; code: string }
+      captcha: { id: string; code: string },
+      email: string,
+      emailCode: string
     ) {
       const { user } = await api.post<{ user: User }>('/auth/register', {
         username,
@@ -49,6 +51,8 @@ export const useAuth = defineStore('auth', {
         displayName,
         captchaId: captcha.id,
         captchaCode: captcha.code,
+        email,
+        emailCode,
       });
       this.user = user;
       this.kicked = false;

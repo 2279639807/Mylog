@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { createHash, randomInt } from 'node:crypto';
 import { db } from '../db.js';
 import {
   checkPassword,
@@ -85,9 +86,84 @@ function publicUser(row: any) {
   };
 }
 
+function codeHash(code: string): string {
+  return createHash('sha256').update(code).digest('hex');
+}
+
+function registerCodeMail(code: string) {
+  return {
+    subject: 'welog · 注册验证码',
+    text:
+      `你的 welog 注册验证码是：${code}\n\n` +
+      `10 分钟内有效，只能使用一次。\n如果不是你操作的，忽略这封邮件就行。`,
+    html:
+      `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.8;color:#2a4157">` +
+      `<p>你的 <b>welog</b> 注册验证码是：</p>` +
+      `<p style="font-size:26px;font-weight:700;letter-spacing:6px;color:#2f9ec4">${code}</p>` +
+      `<p style="color:#8398ab;font-size:12px">10 分钟内有效，只能使用一次。如果不是你操作的，忽略这封邮件就行。</p>` +
+      `</div>`,
+  };
+}
+
+/** 校验并作废注册验证码；错的次数超过 5 次就作废 */
+function consumeEmailCode(email: string, code: string): boolean {
+  const row = db
+    .prepare(
+      `SELECT id, code_hash AS hash, attempts FROM email_codes
+       WHERE email = ? AND used_at IS NULL AND expires_at > datetime('now')
+       ORDER BY id DESC LIMIT 1`
+    )
+    .get(email) as { id: number; hash: string; attempts: number } | undefined;
+  if (!row || row.attempts >= 5) return false;
+
+  if (row.hash !== codeHash(code)) {
+    db.prepare('UPDATE email_codes SET attempts = attempts + 1 WHERE id = ?').run(row.id);
+    return false;
+  }
+  db.prepare("UPDATE email_codes SET used_at = datetime('now') WHERE id = ?").run(row.id);
+  return true;
+}
+
 export async function authRoutes(app: FastifyInstance) {
   /* 图形验证码：前端渲染 SVG，答案只存在服务端内存里，5 分钟过期、一次性 */
   app.get('/api/auth/captcha', async () => createCaptcha());
+
+  /* 注册发邮箱验证码：同一邮箱 60 秒一次，同一 IP 每小时 10 次 */
+  app.post('/api/auth/email-code', async (req, reply) => {
+    if (!rateLimit(`mailcode:ip:${req.ip}`, 10, 60 * 60 * 1000)) {
+      return reply.code(429).send({ error: '发送太频繁了，过一会儿再试' });
+    }
+
+    const body = (req.body ?? {}) as { email?: string };
+    const email = String(body.email ?? '').trim().toLowerCase();
+    if (!EMAIL_RE.test(email)) return reply.code(400).send({ error: '邮箱格式不正确' });
+
+    if (!rateLimit(`mailcode:mail:${email}`, 1, 60 * 1000)) {
+      return reply.code(429).send({ error: '这个邮箱刚发过，60 秒后再试' });
+    }
+
+    const taken = db.prepare('SELECT 1 FROM users WHERE email = ?').get(email);
+    if (taken) return reply.code(409).send({ error: '这个邮箱已经绑定过账号了' });
+
+    if (!mailReady && process.env.NODE_ENV === 'production') {
+      return reply.code(503).send({ error: '站点还没配置发信服务，暂时不能注册' });
+    }
+
+    const code = String(randomInt(0, 1_000_000)).padStart(6, '0');
+    db.prepare('DELETE FROM email_codes WHERE email = ? AND used_at IS NULL').run(email);
+    db.prepare(
+      `INSERT INTO email_codes (email, code_hash, expires_at)
+       VALUES (?, ?, datetime('now', '+10 minutes'))`
+    ).run(email, codeHash(code));
+
+    try {
+      await sendMail({ to: email, ...registerCodeMail(code) });
+    } catch (e) {
+      req.log.error(e, 'send register code failed');
+      return reply.code(502).send({ error: '验证码发送失败，稍后再试' });
+    }
+    return { ok: true };
+  });
 
   app.post('/api/auth/register', async (req, reply) => {
     if (!rateLimit(`register:${req.ip}`, 8, 60 * 60 * 1000)) {
@@ -98,26 +174,53 @@ export async function authRoutes(app: FastifyInstance) {
       username?: string;
       password?: string;
       displayName?: string;
+      email?: string;
+      emailCode?: string;
       captchaId?: string;
       captchaCode?: string;
     };
     const username = (body.username ?? '').trim();
     const password = body.password ?? '';
+    const email = String(body.email ?? '').trim().toLowerCase();
+    const emailCode = String(body.emailCode ?? '').trim();
 
     if (!checkCaptcha(body.captchaId, body.captchaCode)) {
       return reply.code(400).send({ error: '验证码不正确' });
     }
-    const uErr = usernameError(username);
-    if (uErr) return reply.code(400).send({ error: uErr });
+    // 注册只收 11 位手机号；邮箱作为「已验证邮箱」单独填写
+    if (!PHONE_RE.test(username)) {
+      return reply.code(400).send({ error: '注册需要填写 11 位手机号' });
+    }
     const pErr = passwordError(password);
     if (pErr) return reply.code(400).send({ error: pErr });
+    if (!EMAIL_RE.test(email)) return reply.code(400).send({ error: '请填写正确的邮箱' });
+    if (!/^\d{6}$/.test(emailCode)) {
+      return reply.code(400).send({ error: '请填写 6 位邮箱验证码' });
+    }
 
     const exists = db.prepare('SELECT id FROM users WHERE username = ?').get(username);
-    if (exists) return reply.code(409).send({ error: '这个用户名已经被使用了' });
+    if (exists) return reply.code(409).send({ error: '这个手机号已经注册过了' });
 
-    const info = db
-      .prepare('INSERT INTO users (username, password_hash, display_name) VALUES (?, ?, ?)')
-      .run(username, hashPassword(password), (body.displayName ?? '').trim() || username);
+    if (db.prepare('SELECT 1 FROM users WHERE email = ?').get(email)) {
+      return reply.code(409).send({ error: '这个邮箱已经绑定过账号了' });
+    }
+
+    if (!consumeEmailCode(email, emailCode)) {
+      return reply.code(400).send({ error: '邮箱验证码不正确或已过期' });
+    }
+
+    let info;
+    try {
+      info = db
+        .prepare(
+          `INSERT INTO users (username, password_hash, display_name, email, email_verified_at)
+           VALUES (?, ?, ?, ?, datetime('now'))`
+        )
+        .run(username, hashPassword(password), (body.displayName ?? '').trim() || username, email);
+    } catch {
+      // 并发下唯一索引兜底
+      return reply.code(409).send({ error: '手机号或邮箱已经被使用了' });
+    }
 
     const uid = Number(info.lastInsertRowid);
     const sid = startSession(uid);

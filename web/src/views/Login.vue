@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuth } from '../stores/auth';
 import { api, ApiError } from '../api';
@@ -14,6 +14,12 @@ const username = ref('');
 const password = ref('');
 const confirm = ref('');
 const displayName = ref('');
+const email = ref('');
+const emailCode = ref('');
+const codeSent = ref(false);
+const sendingCode = ref(false);
+const cooldown = ref(0);
+let cdTimer = 0;
 const error = ref('');
 const busy = ref(false);
 
@@ -24,16 +30,47 @@ const captchaLoading = ref(false);
 const PHONE_RE = /^1[3-9]\d{9}$/;
 const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 
-/** 注册：用户名 = 11 位手机号或邮箱，密码要 8 位以上且字母数字都有；登录只管填没填 */
+/** 发注册邮箱验证码（同一邮箱 60 秒一次） */
+async function sendCode() {
+  if (sendingCode.value || cooldown.value > 0) return;
+  error.value = '';
+
+  const mail = email.value.trim();
+  if (!EMAIL_RE.test(mail)) {
+    error.value = '请先填写正确的邮箱';
+    return;
+  }
+
+  sendingCode.value = true;
+  try {
+    await api.post('/auth/email-code', { email: mail });
+    codeSent.value = true;
+    cooldown.value = 60;
+    clearInterval(cdTimer);
+    cdTimer = window.setInterval(() => {
+      cooldown.value -= 1;
+      if (cooldown.value <= 0) clearInterval(cdTimer);
+    }, 1000);
+  } catch (e) {
+    error.value = e instanceof ApiError ? e.message : '验证码发送失败，稍后再试';
+  } finally {
+    sendingCode.value = false;
+  }
+}
+
+/** 注册：11 位手机号 + 已验证邮箱，密码 8 位以上且字母数字都有；登录只管填没填 */
 function validate(): string {
   const u = username.value.trim();
-  if (!u) return tab.value === 'register' ? '请填写手机号或邮箱' : '请填写用户名';
+  if (!u) return tab.value === 'register' ? '请填写手机号' : '请填写用户名';
   if (!password.value) return '请填写密码';
 
   if (tab.value === 'login') return '';
 
-  if (!PHONE_RE.test(u) && !EMAIL_RE.test(u)) {
-    return '用户名需为 11 位手机号或邮箱地址';
+  if (!PHONE_RE.test(u)) return '注册需要填写 11 位手机号';
+  if (!email.value.trim()) return '请填写邮箱';
+  if (!EMAIL_RE.test(email.value.trim())) return '邮箱格式不正确';
+  if (!/^\d{6}$/.test(emailCode.value.trim())) {
+    return codeSent.value ? '请填写邮箱里的 6 位验证码' : '请先点「发送验证码」';
   }
   if (password.value.length < 8) return '密码至少 8 位';
   if (!/[A-Za-z]/.test(password.value) || !/\d/.test(password.value)) {
@@ -67,6 +104,11 @@ function switchTab(next: 'login' | 'register') {
   password.value = '';
   confirm.value = '';
   captchaCode.value = '';
+  email.value = '';
+  emailCode.value = '';
+  codeSent.value = false;
+  cooldown.value = 0;
+  clearInterval(cdTimer);
   error.value = '';
   void loadCaptcha();
 }
@@ -100,7 +142,9 @@ async function submit() {
         username.value.trim(),
         password.value,
         displayName.value.trim() || undefined,
-        cap
+        cap,
+        email.value.trim(),
+        emailCode.value.trim()
       );
     }
     const next = (route.query.next as string) || '/dashboard';
@@ -120,6 +164,8 @@ onMounted(() => {
   }
   void loadCaptcha();
 });
+
+onBeforeUnmount(() => clearInterval(cdTimer));
 </script>
 
 <template>
@@ -147,10 +193,10 @@ onMounted(() => {
         <input
           v-model="username"
           class="field"
-          :placeholder="tab === 'register' ? '手机号或邮箱' : '用户名 / 手机号 / 邮箱'"
-          autocomplete="username"
+          :placeholder="tab === 'register' ? '11 位手机号' : '用户名 / 手机号 / 邮箱'"
+          :autocomplete="tab === 'register' ? 'tel' : 'username'"
         />
-        <p v-if="tab === 'register'" class="field-tip">用户名必须是 11 位手机号或邮箱地址</p>
+        <p v-if="tab === 'register'" class="field-tip">注册需要 11 位手机号，邮箱用来找回密码</p>
         <input
           v-if="tab === 'register'"
           v-model="displayName"
@@ -158,6 +204,38 @@ onMounted(() => {
           placeholder="昵称（可选）"
           autocomplete="nickname"
         />
+
+        <template v-if="tab === 'register'">
+          <div class="code-row">
+            <input
+              v-model="email"
+              class="field"
+              type="email"
+              placeholder="邮箱（用于找回密码）"
+              autocomplete="email"
+            />
+            <button
+              type="button"
+              class="pill ghost mini code-btn"
+              :disabled="sendingCode || cooldown > 0"
+              @click="sendCode"
+            >
+              {{ sendingCode ? '发送中…' : cooldown > 0 ? `${cooldown}s 后重发` : '发送验证码' }}
+            </button>
+          </div>
+          <input
+            v-if="codeSent"
+            v-model="emailCode"
+            class="field"
+            placeholder="邮箱验证码（6 位）"
+            maxlength="6"
+            inputmode="numeric"
+            autocomplete="one-time-code"
+          />
+          <p v-if="codeSent" class="field-tip">
+            验证码已发到 {{ email.trim() }}，10 分钟内有效
+          </p>
+        </template>
         <input
           v-model="password"
           class="field"
@@ -314,6 +392,24 @@ form {
   font-size: 10px;
   color: var(--faint);
   text-align: left;
+}
+
+.code-row {
+  display: flex;
+  gap: 8px;
+}
+
+.code-row .field {
+  flex: 1;
+  min-width: 0;
+}
+
+.code-btn {
+  flex: none;
+  height: 44px;
+  padding: 0 12px;
+  font-size: 11.5px;
+  white-space: nowrap;
 }
 
 .forgot {
