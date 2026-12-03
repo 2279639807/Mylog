@@ -98,6 +98,42 @@ async function remove() {
   }
 }
 
+/** 导出成带 front-matter 的 Markdown 文件 */
+function exportMarkdown() {
+  const p = post.value;
+  if (!p) return;
+
+  const lines: string[] = ['---', `title: ${p.title}`];
+  const date = (p.publishedAt || p.createdAt || '').slice(0, 10);
+  if (date) lines.push(`date: ${date}`);
+  if (p.category) lines.push(`category: ${p.category}`);
+  if (p.tags?.length) lines.push(`tags: [${p.tags.join(', ')}]`);
+  if (p.slug) lines.push(`slug: ${p.slug}`);
+  lines.push('---', '');
+
+  let body = (p.content || '').trim();
+  // 正文第一行如果又写了一遍标题，导出时去掉，避免和 front-matter 重复
+  const firstLine = body.split('\n', 1)[0] ?? '';
+  if (firstLine.startsWith('# ') && firstLine.slice(2).trim() === p.title.trim()) {
+    body = body.slice(firstLine.length).trimStart();
+  }
+  lines.push(body);
+
+  if (p.attachments?.length) {
+    lines.push('', '## 附件', '');
+    for (const a of p.attachments) lines.push(`- [${a.name}](${location.origin}${a.url})`);
+  }
+
+  const safe = p.title.replace(/[\\/:*?"<>|]/g, '_').slice(0, 80) || 'post';
+  const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${safe}.md`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 onMounted(load);
 </script>
 
@@ -105,6 +141,9 @@ onMounted(load);
   <div class="page">
     <div class="topbar">
       <router-link to="/posts" class="back">← 全部文章</router-link>
+      <button v-if="post" class="pill ghost mini" @click="exportMarkdown">
+        <Icon name="download" :size="12" /> 导出 MD
+      </button>
       <router-link v-if="isOwner" :to="`/write/${post?.id}`" class="pill ghost mini">编辑</router-link>
     </div>
 

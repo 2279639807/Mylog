@@ -312,7 +312,8 @@ docker compose cp ./welog.db api:/data/welog.db && docker compose restart api
 | PUT | `/api/site` | 修改站点信息（仅站点所有者） |
 | POST | `/api/site/claim` | 认领站点（第一个认领的人成为所有者） |
 | GET | `/favicon.ico` | 跳到站长上传的图标 |
-| GET | `/api/posts` | 文章列表（`limit` `offset` `author` `category`） |
+| GET | `/api/posts` | 文章列表（`limit` `offset` `author` `category` `q` 标题搜索 `tag` 标签筛选） |
+| GET | `/api/posts/tags` | 全部公开文章用过的标签 + 文章数 |
 | GET | `/api/posts/mine` | 我自己的文章（`status=draft` 草稿箱用） |
 | GET | `/api/posts/:id` | 文章详情 |
 | POST | `/api/posts` | 新建（登录） |
@@ -349,6 +350,8 @@ docker compose cp ./welog.db api:/data/welog.db && docker compose restart api
 | POST | `/api/shop/redeem` | 兑换商品（扣积分、落效果） |
 | GET | `/api/weather` | 天气代理（`lat`/`lon` 可选，默认厦门；10 分钟缓存） |
 | GET | `/api/health` | 健康检查 |
+| GET | `/api/admin/users` | 站长后台：所有注册用户（脱敏） |
+| DELETE | `/api/admin/users/:id` | 站长后台：强制注销用户（连带内容） |
 | WS | `/ws` | 实时消息 / 在线状态 |
 
 ## 编辑器能力
@@ -379,6 +382,13 @@ docker compose cp ./welog.db api:/data/welog.db && docker compose restart api
 - 发信走阿里云邮件推送（SMTP），配置见 `.env.example` 的 `SMTP_*`；**没配置 SMTP 时本地开发会把邮件内容打印到 api 控制台**，可以直接复制链接调试
 - 服务器出站 25 端口被封，必须用 **465（SSL）**
 - 发信域名需要验证 DKIM / SPF / DMARC 并加 MX 记录，否则容易进垃圾箱（阿里云邮件推送控制台会给出具体记录值）
+
+## 站长后台与站点定制
+
+- **用户管理**（`/admin`）：站点所有者在「设置 → 站点信息」里进入，能看到所有注册用户、文章/好友数、注册时间，并强制注销违规账号（连带删除文章、好友、聊天、照片、歌）
+- **关于页面**：「设置 → 站点信息 → 关于页面」支持 Markdown，保存后 `/about` 直接渲染；留空则显示默认介绍
+- **文章搜索**：「全部文章」顶部可以按标题模糊搜索，也可以点标签筛选，两个条件能叠加
+- **导出 Markdown**：文章页右上角「导出 MD」，下载带 front-matter 的 `.md`（标题 / 日期 / 分类 / 标签 / Slug，附件转成链接）
 
 ## 签到与积分商店
 

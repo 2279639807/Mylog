@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { api, type Friend, type User } from '../api';
 import { socialIcon, type SocialLink } from '../socials';
 import { notify } from '../toast';
+import { onSocket } from '../socket';
 import Avatar from '../components/Avatar.vue';
 import Icon from '../components/Icon.vue';
 
@@ -109,12 +110,20 @@ async function ignore(r: RequestRow) {
   await load();
 }
 
+const offSocket = onSocket((msg) => {
+  // 收到好友申请 / 对方接受时，刷新列表（申请列表和好友列表一起变）
+  if (msg?.type === 'friend_request' || msg?.type === 'friend_accepted') void load();
+});
+
 onMounted(() => {
   void load();
   window.addEventListener('keydown', onKey);
 });
 
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
+onBeforeUnmount(() => {
+  offSocket();
+  window.removeEventListener('keydown', onKey);
+});
 </script>
 
 <template>

@@ -53,6 +53,12 @@ const router = createRouter({
       meta: { auth: true },
     },
     {
+      path: '/admin',
+      name: 'admin',
+      component: () => import('./views/Admin.vue'),
+      meta: { auth: true },
+    },
+    {
       path: '/photos',
       name: 'photos',
       component: () => import('./views/PhotoWall.vue'),

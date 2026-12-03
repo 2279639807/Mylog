@@ -28,6 +28,7 @@ const site = ref({
   description: '',
   icp: '',
   footer: '',
+  about: '',
   background: '',
   favicon: '',
   ownerId: null as number | null,
@@ -492,6 +493,24 @@ onMounted(async () => {
           <span>页脚文案</span>
           <input v-model="site.footer" maxlength="80" placeholder="把每天的想法，存在自己的岛上" />
         </label>
+
+        <label class="row">
+          <span>关于页面</span>
+          <textarea
+            v-model="site.about"
+            rows="6"
+            maxlength="3000"
+            placeholder="支持 Markdown；留空就显示默认的『关于』介绍"
+          />
+        </label>
+
+        <div class="admin-entry">
+          <div>
+            <b>用户管理</b>
+            <p>查看所有注册用户，必要时强制注销。</p>
+          </div>
+          <button class="pill ghost mini" @click="router.push('/admin')">进入后台</button>
+        </div>
 
         <!-- 网站图标 -->
         <div class="row">
@@ -978,5 +997,33 @@ onMounted(async () => {
   margin-top: 6px;
   font-size: 10px;
   color: var(--faint);
+}
+
+/* 站长：用户管理入口 */
+.admin-entry {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-entry b {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.admin-entry p {
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: var(--faint);
+}
+
+.admin-entry .pill {
+  margin-left: auto;
+  flex: none;
 }
 </style>

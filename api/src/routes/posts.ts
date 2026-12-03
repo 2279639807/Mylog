@@ -84,13 +84,19 @@ function mapPost(row: any, opts: { withContent?: boolean } = {}) {
 export async function postRoutes(app: FastifyInstance) {
   /* 列表：公开文章；作者本人能看到自己的隐藏文章 */
   app.get('/api/posts', async (req) => {
-    const q = req.query as { limit?: string; offset?: string; author?: string; category?: string };
+    const q = req.query as {
+      limit?: string;
+      offset?: string;
+      author?: string;
+      category?: string;
+      q?: string;
+      tag?: string;
+    };
     const limit = Math.min(Number(q.limit) || 10, 50);
     const offset = Math.max(Number(q.offset) || 0, 0);
-    const viewerId = currentUserId(req) ?? 0;
-
-    const where: string[] = ["p.status = 'published'", '(p.hidden = 0 OR p.user_id = ?)'];
-    const params: any[] = [viewerId];
+    // 公开列表只放公开文章；隐藏文章只有在「我的文章」里才出现
+    const where: string[] = ["p.status = 'published'", 'p.hidden = 0'];
+    const params: any[] = [];
     if (q.author) {
       where.push('u.username = ?');
       params.push(q.author);
@@ -98,6 +104,19 @@ export async function postRoutes(app: FastifyInstance) {
     if (q.category) {
       where.push('p.category = ?');
       params.push(q.category);
+    }
+    const keyword = String(q.q ?? '').trim();
+    if (keyword) {
+      where.push('p.title LIKE ?');
+      params.push(`%${keyword}%`);
+    }
+    const tag = String(q.tag ?? '').trim();
+    if (tag) {
+      // tags 存的是 JSON 数组，json_valid 兜底防止老数据格式不对时 SQL 报错
+      where.push(
+        'json_valid(p.tags) AND EXISTS (SELECT 1 FROM json_each(p.tags) WHERE json_each.value = ?)'
+      );
+      params.push(tag);
     }
 
     const rows = db
@@ -119,6 +138,22 @@ export async function postRoutes(app: FastifyInstance) {
     ).n;
 
     return { posts: rows.map((r) => mapPost(r)), total };
+  });
+
+  /* 所有公开文章用过的标签 + 数量，给文章页的标签筛选用 */
+  app.get('/api/posts/tags', async () => {
+    const rows = db
+      .prepare(
+        `SELECT value AS tag, COUNT(*) AS n
+         FROM (SELECT tags FROM posts
+               WHERE status = 'published' AND hidden = 0 AND json_valid(tags)) p,
+              json_each(p.tags)
+         GROUP BY value
+         ORDER BY n DESC, value
+         LIMIT 60`
+      )
+      .all() as { tag: string; n: number }[];
+    return { tags: rows };
   });
 
   /* 我自己的文章（草稿箱用）：按更新时间倒序 */

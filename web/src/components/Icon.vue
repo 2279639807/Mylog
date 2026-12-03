@@ -18,6 +18,7 @@ const icons: Record<string, string> = {
   comment: '<path d="M20.5 11.5a8 8 0 0 1-11.6 7.1L3.5 20l1.5-5A8 8 0 1 1 20.5 11.5z"/>',
   send: '<path d="M4 12l16-7-7 16-2.2-6.2z"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/>',
+  download: '<path d="M12 3.5v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4.5 20.5h15"/>',
   chevron: '<path d="M9 6l6 6-6 6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   image:

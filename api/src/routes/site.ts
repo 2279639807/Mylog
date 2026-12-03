@@ -22,7 +22,7 @@ export async function siteRoutes(app: FastifyInstance) {
     const uid = currentUserId(req);
     const row = db
       .prepare(
-        'SELECT name, description, icp, footer, socials, background, favicon, owner_id AS ownerId FROM site WHERE id = 1'
+        'SELECT name, description, icp, footer, about, socials, background, favicon, owner_id AS ownerId FROM site WHERE id = 1'
       )
       .get() as any;
     const owner = row?.ownerId ?? null;
@@ -40,6 +40,7 @@ export async function siteRoutes(app: FastifyInstance) {
         description: row?.description ?? '把想法写下来，和同好聊一聊',
         icp: row?.icp ?? '',
         footer: row?.footer ?? '',
+        about: row?.about ?? '',
         socials,
         background: row?.background ?? '',
         favicon: row?.favicon ?? '',
@@ -91,6 +92,7 @@ export async function siteRoutes(app: FastifyInstance) {
          description = COALESCE(?, description),
          icp         = COALESCE(?, icp),
          footer      = COALESCE(?, footer),
+         about       = COALESCE(?, about),
          background  = COALESCE(?, background),
          favicon     = COALESCE(?, favicon),
          updated_at  = datetime('now')
@@ -100,6 +102,7 @@ export async function siteRoutes(app: FastifyInstance) {
       body.description ?? null,
       body.icp ?? null,
       body.footer ?? null,
+      body.about === undefined ? null : String(body.about || ''),
       body.background === undefined ? null : String(body.background || ''),
       body.favicon === undefined ? null : String(body.favicon || '')
     );

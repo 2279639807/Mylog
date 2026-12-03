@@ -15,6 +15,7 @@ import { songRoutes } from './routes/songs.js';
 import { profileRoutes } from './routes/profile.js';
 import { pointsRoutes } from './routes/points.js';
 import { weatherRoutes } from './routes/weather.js';
+import { adminRoutes } from './routes/admin.js';
 import { attachWebSocket } from './ws.js';
 import { mailReady } from './mail.js';
 
@@ -42,6 +43,7 @@ await app.register(songRoutes);
 await app.register(profileRoutes);
 await app.register(pointsRoutes);
 await app.register(weatherRoutes);
+await app.register(adminRoutes);
 
 app.get('/api/health', async () => ({ ok: true, ts: Date.now() }));
 

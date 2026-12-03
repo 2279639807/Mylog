@@ -1,7 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { db, isFriend } from '../db.js';
 import { currentUserId } from '../auth.js';
-import { isOnline } from '../presence.js';
+import { isOnline, sendTo } from '../presence.js';
 import { maskUsername } from '../users.js';
 
 const friendSelect = `
@@ -11,6 +11,13 @@ const friendSelect = `
 /** 手机号 / 邮箱用户名不直接公开 */
 function publicUser(r: any) {
   return { ...r, username: maskUsername(r.username) };
+}
+
+/** 推送好友事件时带上的「我」的公开信息 */
+function whoAmI(uid: number) {
+  return db
+    .prepare('SELECT id, display_name AS displayName, avatar FROM users WHERE id = ?')
+    .get(uid);
 }
 
 export async function friendRoutes(app: FastifyInstance) {
@@ -70,12 +77,15 @@ export async function friendRoutes(app: FastifyInstance) {
       // 对方已经申请过我 → 直接互加
       if (existing.status === 'pending' && existing.user_id === targetId) {
         db.prepare("UPDATE friendships SET status = 'accepted' WHERE id = ?").run(existing.id);
+        sendTo(targetId, { type: 'friend_accepted', by: whoAmI(uid) });
         return { ok: true, accepted: true };
       }
       return reply.code(409).send({ error: '已经是好友，或申请已存在' });
     }
 
     db.prepare('INSERT INTO friendships (user_id, friend_id) VALUES (?, ?)').run(uid, targetId);
+    // 实时推给对方：在线的话立刻弹提示，不用刷新
+    sendTo(targetId, { type: 'friend_request', from: whoAmI(uid) });
     return { ok: true };
   });
 
@@ -85,10 +95,13 @@ export async function friendRoutes(app: FastifyInstance) {
     if (!uid) return reply.code(401).send({ error: '请先登录' });
     const requestId = Number((req.body as any)?.requestId);
     const row = db
-      .prepare("SELECT id FROM friendships WHERE id = ? AND friend_id = ? AND status = 'pending'")
-      .get(requestId, uid);
+      .prepare(
+        "SELECT id, user_id AS requesterId FROM friendships WHERE id = ? AND friend_id = ? AND status = 'pending'"
+      )
+      .get(requestId, uid) as any;
     if (!row) return reply.code(404).send({ error: '申请不存在' });
     db.prepare("UPDATE friendships SET status = 'accepted' WHERE id = ?").run(requestId);
+    sendTo(row.requesterId, { type: 'friend_accepted', by: whoAmI(uid) });
     return { ok: true };
   });
 

@@ -5,7 +5,8 @@ import AppFooter from './components/AppFooter.vue';
 import ToastHost from './components/ToastHost.vue';
 import { loadSiteInfo, siteState } from './site';
 import { useAuth } from './stores/auth';
-import { connectSocket, disconnectSocket } from './socket';
+import { connectSocket, disconnectSocket, onSocket } from './socket';
+import { notify } from './toast';
 
 const route = useRoute();
 const router = useRouter();
@@ -25,8 +26,7 @@ watch(
 );
 
 /** 会话被顶掉（401 / WS 4001）时统一退回登录页 */
-function onUnauthorized() {
-  if (!auth.user) return;
+function onUnauthorized() {  if (!auth.user) return;
   auth.user = null;
   auth.kicked = true;
   const cur = router.currentRoute.value;
@@ -35,12 +35,24 @@ function onUnauthorized() {
   }
 }
 
+/** 好友相关的实时提醒：不管在哪个页面，收到事件就弹 toast */
+const offFriendSocket = onSocket((msg) => {
+  if (msg?.type === 'friend_request' && msg.from) {
+    notify.ok(`${msg.from.displayName || '有人'} 想加你为好友`);
+  } else if (msg?.type === 'friend_accepted' && msg.by) {
+    notify.ok(`${msg.by.displayName || '对方'} 接受了你的好友申请`);
+  }
+});
+
 onMounted(() => {
   void loadSiteInfo();
   window.addEventListener('welog:unauthorized', onUnauthorized);
 });
 
-onBeforeUnmount(() => window.removeEventListener('welog:unauthorized', onUnauthorized));
+onBeforeUnmount(() => {
+  offFriendSocket();
+  window.removeEventListener('welog:unauthorized', onUnauthorized);
+});
 </script>
 
 <template>

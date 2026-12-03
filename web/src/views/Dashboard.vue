@@ -37,6 +37,7 @@ const draft = ref({ title: '', content: '' });
 const publishing = ref(false);
 const onlineSet = ref<Set<number>>(new Set());
 const draftCount = ref(0);
+const pendingFriends = ref(0);
 const chatEl = ref<HTMLElement | null>(null);
 
 /** 用服务端给的在线名单，把好友 / 会话 / 当前聊天对象的绿点刷新一遍 */
@@ -50,7 +51,7 @@ function applyOnlineSnapshot() {
 const navItems = computed(() => [
   { label: '概览', to: '/dashboard', icon: 'home' },
   { label: '草稿箱', to: '/drafts', icon: 'book', badge: draftCount.value || '' },
-  { label: '好友', to: '/friends', icon: 'users', badge: unreadTotal.value || '' },
+  { label: '好友', to: '/friends', icon: 'users', badge: unreadTotal.value + pendingFriends.value || '' },
   { label: '近期文章', to: '/my/posts', icon: 'doc' },
   { label: '写博客', to: '/write', icon: 'edit' },
   { label: '设置', to: '/settings', icon: 'sliders' },
@@ -187,6 +188,12 @@ onMounted(async () => {
       if (isActive) pushMessage(m);
       void loadConvos();
     }
+    if (msg?.type === 'friend_request') {
+      pendingFriends.value += 1;
+    }
+    if (msg?.type === 'friend_accepted') {
+      void loadFriends();
+    }
     if (msg?.type === 'presence') {
       const uid = Number(msg.userId);
       if (msg.online) onlineSet.value.add(uid);
@@ -200,6 +207,12 @@ onMounted(async () => {
   });
 
   await Promise.all([loadMyPosts(), loadConvos(), loadFriends(), loadStats(), loadDraftCount()]);
+  try {
+    const { requests } = await api.get<{ requests: unknown[] }>('/friends/requests');
+    pendingFriends.value = requests.length;
+  } catch {
+    /* 拿不到请求数不影响工作台 */
+  }
   applyOnlineSnapshot();
 
   // 从好友页点「发消息」跳过来时，直接打开对应会话

@@ -12,6 +12,7 @@ export interface SiteInfo {
   description: string;
   icp: string;
   footer: string;
+  about: string;
   socials: SocialLink[];
   background: string;
   favicon: string;
@@ -24,6 +25,7 @@ export const siteState = reactive<SiteInfo & { loaded: boolean }>({
   description: '把想法写下来，和同好聊一聊',
   icp: '',
   footer: '',
+  about: '',
   socials: [],
   background: '',
   favicon: '',

@@ -179,6 +179,7 @@ CREATE TABLE IF NOT EXISTS site (
   description TEXT NOT NULL DEFAULT '把想法写下来，和同好聊一聊',
   icp         TEXT,
   footer      TEXT,
+  about       TEXT,
   socials     TEXT,
   background  TEXT,
   favicon     TEXT,
@@ -197,6 +198,7 @@ INSERT OR IGNORE INTO site (id) VALUES (1);
   if (!siteCols.has('background')) db.exec('ALTER TABLE site ADD COLUMN background TEXT');
   if (!siteCols.has('owner_id')) db.exec('ALTER TABLE site ADD COLUMN owner_id INTEGER');
   if (!siteCols.has('favicon')) db.exec('ALTER TABLE site ADD COLUMN favicon TEXT');
+  if (!siteCols.has('about')) db.exec('ALTER TABLE site ADD COLUMN about TEXT');
 
   const userCols = new Set(
     (db.prepare('PRAGMA table_info(users)').all() as { name: string }[]).map((c) => c.name)
