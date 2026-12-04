@@ -391,7 +391,10 @@ docker compose cp ./welog.db api:/data/welog.db && docker compose restart api
 - **用户管理**（`/admin`）：站点所有者在「设置 → 站点信息」里进入，能看到所有注册用户、文章/好友数、注册时间，并强制注销违规账号（连带删除文章、好友、聊天、照片、歌）
 - **关于页面**：「设置 → 站点信息 → 关于页面」支持 Markdown，保存后 `/about` 直接渲染；留空则显示默认介绍
 - **文章搜索**：「全部文章」顶部可以按标题模糊搜索，也可以点标签筛选，两个条件能叠加
-- **导出 Markdown**：文章页右上角「导出 MD」，下载带 front-matter 的 `.md`（标题 / 日期 / 分类 / 标签 / Slug，附件转成链接）
+- **导出 Markdown**：文章页右上角「导出 MD」，可选两种：
+  - **MD + 图片（zip）**：正文图片一起打包进 `images/`，md 里改成相对路径，离线打开也能看
+  - **MD（图片用在线链接）**：只导出 md，图片地址改写成 `https://swanbylei.online/uploads/...` 绝对地址
+  两种都带 front-matter（标题 / 日期 / 分类 / 标签 / Slug），附件转成链接
 
 ## 签到与积分商店
 

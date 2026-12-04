@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
@@ -98,11 +98,35 @@ async function remove() {
   }
 }
 
-/** 导出成带 front-matter 的 Markdown 文件 */
-function exportMarkdown() {
-  const p = post.value;
-  if (!p) return;
+const exportOpen = ref(false);
+const exporting = ref(false);
 
+function onDocClick(e: MouseEvent) {
+  const el = e.target as HTMLElement | null;
+  if (!el?.closest('.export-wrap')) exportOpen.value = false;
+}
+
+const MD_UPLOAD = /!\[([^\]]*)\]\((\/uploads\/[^)\s]+)\)/g;
+const HTML_UPLOAD = /(<img[^>]*\bsrc=")(\/uploads\/[^"]+)(")/g;
+
+/** 把正文里的站内图片 /uploads/... 换成调用方给的地址 */
+function rewriteUploads(content: string, map: (url: string) => string): string {
+  return content
+    .replace(MD_UPLOAD, (_m, alt, url) => `![${alt}](${map(url)})`)
+    .replace(HTML_UPLOAD, (_m, a, url, b) => `${a}${map(url)}${b}`);
+}
+
+function safeTitle(p: PostItem): string {
+  return (
+    p.title
+      .replace(/[\\/:*?"<>|\s]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 80) || 'post'
+  );
+}
+
+/** 带 front-matter 的 Markdown，图片链接交给 rewrite 处理 */
+function buildMarkdown(p: PostItem, rewrite: (url: string) => string): string {
   const lines: string[] = ['---', `title: ${p.title}`];
   const date = (p.publishedAt || p.createdAt || '').slice(0, 10);
   if (date) lines.push(`date: ${date}`);
@@ -117,33 +141,93 @@ function exportMarkdown() {
   if (firstLine.startsWith('# ') && firstLine.slice(2).trim() === p.title.trim()) {
     body = body.slice(firstLine.length).trimStart();
   }
-  lines.push(body);
+  lines.push(rewriteUploads(body, rewrite));
 
   if (p.attachments?.length) {
     lines.push('', '## 附件', '');
     for (const a of p.attachments) lines.push(`- [${a.name}](${location.origin}${a.url})`);
   }
+  return lines.join('\n') + '\n';
+}
 
-  const safe = p.title.replace(/[\\/:*?"<>|]/g, '_').slice(0, 80) || 'post';
-  const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/markdown;charset=utf-8' });
+function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${safe}.md`;
+  a.download = name;
   a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-onMounted(load);
+/** 只导出 md：图片改写成线上绝对地址，换台电脑打开也能显示 */
+function exportPlain() {
+  const p = post.value;
+  if (!p) return;
+  const md = buildMarkdown(p, (u) => `${location.origin}${u}`);
+  download(new Blob([md], { type: 'text/markdown;charset=utf-8' }), `${safeTitle(p)}.md`);
+  exportOpen.value = false;
+}
+
+/** 导出 zip：md + images/ 目录，图片改成相对路径，完全离线也能看 */
+async function exportZip() {
+  const p = post.value;
+  if (!p || exporting.value) return;
+  exporting.value = true;
+  try {
+    // 按需加载，避免所有文章页都背上 zip 库
+    const { default: JSZip } = await import('jszip');
+    const urls = [...new Set((p.content || '').match(/\/uploads\/[A-Za-z0-9._-]+/g) ?? [])];
+    const map = new Map<string, string>();
+    const zip = new JSZip();
+    const dir = zip.folder('images');
+    let n = 0;
+
+    for (const url of urls) {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(String(res.status));
+        const blob = await res.blob();
+        const orig = url.split('/').pop() || `image-${n}`;
+        const name = `${String(++n).padStart(2, '0')}-${orig}`;
+        dir?.file(name, blob);
+        map.set(url, `images/${name}`);
+      } catch {
+        // 单张图挂了就退回线上地址，不影响整篇导出
+        map.set(url, `${location.origin}${url}`);
+      }
+    }
+
+    const md = buildMarkdown(p, (u) => map.get(u) ?? `${location.origin}${u}`);
+    zip.file(`${safeTitle(p)}.md`, md);
+    const blob = await zip.generateAsync({ type: 'blob' });
+    download(blob, `${safeTitle(p)}.zip`);
+  } finally {
+    exporting.value = false;
+    exportOpen.value = false;
+  }
+}
+
+onMounted(() => {
+  void load();
+  document.addEventListener('click', onDocClick);
+});
+
+onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
 </script>
 
 <template>
   <div class="page">
     <div class="topbar">
       <router-link to="/posts" class="back">← 全部文章</router-link>
-      <button v-if="post" class="pill ghost mini" @click="exportMarkdown">
-        <Icon name="download" :size="12" /> 导出 MD
-      </button>
+      <div v-if="post" class="export-wrap">
+        <button class="pill ghost mini" :disabled="exporting" @click.stop="exportOpen = !exportOpen">
+          <Icon name="download" :size="12" /> {{ exporting ? '打包中…' : '导出 MD' }}
+        </button>
+        <div v-if="exportOpen" class="export-menu">
+          <button @click="exportZip">MD + 图片（zip，离线可看）</button>
+          <button @click="exportPlain">MD（图片用在线链接）</button>
+        </div>
+      </div>
       <router-link v-if="isOwner" :to="`/write/${post?.id}`" class="pill ghost mini">编辑</router-link>
     </div>
 
@@ -284,7 +368,40 @@ onMounted(load);
 }
 
 .topbar .pill {
+  margin-left: 0;
+}
+
+.export-wrap {
+  position: relative;
   margin-left: auto;
+}
+
+.export-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 40;
+  min-width: 220px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 14px 34px rgba(60, 100, 140, 0.18);
+}
+
+.export-menu button {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  color: var(--ink-2);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.export-menu button:hover {
+  background: rgba(79, 195, 227, 0.12);
 }
 
 .state {
